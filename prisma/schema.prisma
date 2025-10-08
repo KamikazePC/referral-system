@@ -1,0 +1,167 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Network {
+  ARBITRUM
+  SOLANA
+}
+
+enum Token {
+  USDC
+}
+
+enum LedgerType {
+  COMMISSION
+  CASHBACK
+  TREASURY
+}
+
+enum ClaimStatus {
+  PENDING
+  SETTLED
+}
+
+enum CommissionLevel {
+  L1
+  L2
+  L3
+}
+
+enum CommissionRuleType {
+  DEFAULT
+  KOL_DIRECT50
+  KOL_CUSTOM
+  WAIVED
+}
+
+model User {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  referralCode    String   @unique
+  referrerId      String?
+  referrer        User?    @relation("UserReferrer", fields: [referrerId], references: [id])
+  referees        User[]   @relation("UserReferrer")
+
+  // Profiles
+  feeTierBps      Int      @default(100) // 100 = 1.00%, 50 = 0.50%
+  ruleType        CommissionRuleType @default(DEFAULT)
+  // Optional custom levels (bps of feePaid, i.e., 3000 = 30.00% of feePaid)
+  customL1Bps     Int?     // e.g., 5000 for KOL 50% direct
+  customL2Bps     Int?
+  customL3Bps     Int?
+  feesWaived      Boolean  @default(false) // implies 0 fee and no comm/cashback
+
+  // Accounting snapshots for fast reads (redundant to ledgers)
+  claimableUSDC   Decimal  @default(0) @db.Decimal(78, 0) // store in "micro-USDC" (6 dp -> integer)
+  claimedUSDC     Decimal  @default(0) @db.Decimal(78, 0)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  trades          Trade[]
+  commissionsEarned CommissionLedger[]
+  commissionsFromTrades CommissionLedger[] @relation("SourceTrader")
+  cashbacks       CashbackLedger[]
+  claims          Claim[]
+
+  @@index([referrerId])
+}
+
+model Trade {
+  id            String   @id
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  network       Network
+  token         Token
+  volume        Decimal  @db.Decimal(78, 0) // token minor units
+  feePaid       Decimal  @db.Decimal(78, 0) // exact fee paid in USDC minor units
+  occurredAt    DateTime
+  // Idempotency & replay safety
+  externalId    String?  @unique
+  processed     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  // Relations
+  feeBundle     FeeBundle?
+
+  @@index([userId])
+}
+
+model FeeBundle {
+  id            String   @id @default(cuid())
+  tradeId       String   @unique
+  trade         Trade    @relation(fields: [tradeId], references: [id])
+  network       Network
+  token         Token
+  feePaid       Decimal  @db.Decimal(78, 0)
+  treasuryAmt   Decimal  @db.Decimal(78, 0) // 55%
+  cashbackAmt   Decimal  @db.Decimal(78, 0) // 10%
+  commissionsAmt Decimal @db.Decimal(78, 0) // 35%
+  createdAt     DateTime @default(now())
+
+  // Relations
+  commissions   CommissionLedger[]
+  cashback      CashbackLedger?
+
+  @@index([network, token])
+}
+
+model CommissionLedger {
+  id            String          @id @default(cuid())
+  bundleId      String
+  bundle        FeeBundle       @relation(fields: [bundleId], references: [id])
+  beneficiaryId String
+  beneficiary   User            @relation(fields: [beneficiaryId], references: [id])
+  sourceUserId  String // trader
+  sourceUser    User            @relation("SourceTrader", fields: [sourceUserId], references: [id])
+  level         CommissionLevel
+  amount        Decimal         @db.Decimal(78, 0)
+  createdAt     DateTime        @default(now())
+
+  @@index([bundleId])
+  @@index([beneficiaryId])
+  @@index([sourceUserId])
+  @@index([beneficiaryId, createdAt])
+  @@index([sourceUserId, createdAt])
+}
+
+model CashbackLedger {
+  id          String    @id @default(cuid())
+  bundleId    String    @unique
+  bundle      FeeBundle @relation(fields: [bundleId], references: [id])
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  amount      Decimal   @db.Decimal(78, 0)
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Claim {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  amount        Decimal   @db.Decimal(78, 0)
+  status        ClaimStatus @default(PENDING)
+  createdAt     DateTime  @default(now())
+  settledAt     DateTime?
+
+  @@index([userId])
+}
+
+model IdempotencyKey {
+  key          String   @id
+  scope        String   // e.g., "trade"
+  createdAt    DateTime @default(now())
+}
