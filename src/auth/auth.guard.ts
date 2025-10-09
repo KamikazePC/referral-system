@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
-interface RequestWithUser extends Request {
+interface RequestWithUser {
   userId: string;
   headers: Record<string, string | string[] | undefined>;
 }
@@ -27,6 +27,7 @@ export class AuthGuard implements CanActivate {
 
     const apiKey = authHeader.substring(7); // Remove 'Bearer ' prefix
 
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const user = await this.prisma.user.findUnique({
       where: { apiKey } as any, // Will be valid after migration
       select: { id: true },

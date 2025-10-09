@@ -40,7 +40,7 @@ export class ClaimsService {
         // Validate amount <= claimableUSDC
         if (amount.greaterThan(user.claimableUSDC)) {
           throw new BadRequestException(
-            `Insufficient claimable balance. Available: ${user.claimableUSDC}, Requested: ${amount}`,
+            `Insufficient claimable balance. Available: ${user.claimableUSDC.toString()}, Requested: ${amount.toString()}`,
           );
         }
 
@@ -80,4 +80,3 @@ export class ClaimsService {
     );
   }
 }
-

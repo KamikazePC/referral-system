@@ -121,10 +121,11 @@ export class ReferralService {
 
     // Max 10 to prevent infinite loops
     while (currentUserId && depth < 10) {
-      const user = await this.prisma.user.findUnique({
-        where: { id: currentUserId },
-        select: { referrerId: true },
-      });
+      const user: { referrerId: string | null } | null =
+        await this.prisma.user.findUnique({
+          where: { id: currentUserId },
+          select: { referrerId: true },
+        });
 
       if (!user?.referrerId) {
         break;

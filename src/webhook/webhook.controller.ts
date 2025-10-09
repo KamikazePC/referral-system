@@ -40,10 +40,13 @@ export class WebhookController {
     const trade =
       await this.tradeService.processTradeWithIdempotency(processDto);
 
+    const tradeWithBundle = trade as typeof trade & {
+      feeBundle?: { id: string };
+    };
+
     return {
       processed: true,
-      bundleId: trade.feeBundle?.id || '',
+      bundleId: tradeWithBundle.feeBundle?.id || '',
     };
   }
 }
-

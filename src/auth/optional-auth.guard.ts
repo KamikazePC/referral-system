@@ -1,7 +1,7 @@
 import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
-interface RequestWithUser extends Request {
+interface RequestWithUser {
   userId: string | null;
   headers: Record<string, string | string[] | undefined>;
 }
@@ -22,8 +22,9 @@ export class OptionalAuthGuard implements CanActivate {
 
     const apiKey = authHeader.substring(7);
 
-    const user = await this.prisma.user.findUnique({
-      where: { apiKey } as any, // Will be valid after migration
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    const user: { id: string } | null = await this.prisma.user.findUnique({
+      where: { apiKey },
       select: { id: true },
     });
 

@@ -90,4 +90,3 @@ export class ReferralController {
     return await this.claimsService.createClaim(userId, dto.amount);
   }
 }
-
