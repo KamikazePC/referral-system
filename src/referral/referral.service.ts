@@ -39,7 +39,7 @@ export class ReferralService {
     // Return existing code
     return {
       referralCode: user.referralCode,
-      url: `https://app.example.com/signup?ref=${user.referralCode}`,
+      url: `https://app.example.com/register?ref=${user.referralCode}`,
     };
   }
 
