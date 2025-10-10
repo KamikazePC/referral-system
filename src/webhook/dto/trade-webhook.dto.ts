@@ -29,5 +29,24 @@ export class TradeWebhookDto {
 export class TradeWebhookResponseDto {
   processed: boolean;
   bundleId: string;
+  trade?: {
+    id: string;
+    userId: string;
+    network: string;
+    token: string;
+    volume: string;
+    feePaid: string;
+    occurredAt: string;
+    externalId: string;
+  };
+  feeDistribution?: {
+    treasury: string;
+    cashback: string;
+    commissions: string;
+    beneficiaries?: Array<{
+      userId: string;
+      level: string;
+      amount: string;
+    }>;
+  };
 }
-

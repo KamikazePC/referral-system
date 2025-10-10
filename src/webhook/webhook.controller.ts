@@ -7,7 +7,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { TradeService } from '../trade/trade.service';
+import { TradeService, TradeWithDetails } from '../trade/trade.service';
 import { WebhookSignatureGuard } from './webhook-signature.guard';
 import {
   TradeWebhookDto,
@@ -26,6 +26,14 @@ export class WebhookController {
   async processTrade(
     @Body() dto: TradeWebhookDto,
   ): Promise<TradeWebhookResponseDto> {
+    // Debug logging
+    console.log('=== WEBHOOK RECEIVED ===');
+    console.log('DTO:', JSON.stringify(dto, null, 2));
+    console.log('DTO type:', typeof dto);
+    console.log('DTO keys:', dto ? Object.keys(dto) : 'dto is undefined');
+    console.log('feePaid:', dto?.feePaid);
+    console.log('=====================');
+
     // Map webhook DTO to ProcessTradeDto
     const processDto: ProcessTradeDto = {
       userId: dto.userId,
@@ -44,9 +52,48 @@ export class WebhookController {
       feeBundle?: { id: string };
     };
 
+    // Fetch detailed trade information
+    const detailedTrade: TradeWithDetails | null =
+      await this.tradeService.getTradeWithDetails(trade.id);
+
+    console.log('=== TRADE PROCESSED ===');
+    console.log('Trade ID:', trade.id);
+    console.log('Bundle ID:', tradeWithBundle.feeBundle?.id);
+    console.log('========================');
+
     return {
       processed: true,
       bundleId: tradeWithBundle.feeBundle?.id || '',
+      trade: detailedTrade
+        ? {
+            id: detailedTrade.id,
+            userId: detailedTrade.userId,
+            network: detailedTrade.network,
+            token: detailedTrade.token,
+            volume: detailedTrade.volume.toString(),
+            feePaid: detailedTrade.feePaid.toString(),
+            occurredAt: detailedTrade.occurredAt.toISOString(),
+            externalId: detailedTrade.externalId || '',
+          }
+        : undefined,
+      feeDistribution: detailedTrade?.feeBundle
+        ? {
+            treasury: detailedTrade.feeBundle.treasuryAmt.toString(),
+            cashback: detailedTrade.feeBundle.cashbackAmt.toString(),
+            commissions: detailedTrade.feeBundle.commissionsAmt.toString(),
+            beneficiaries: detailedTrade.feeBundle.commissions?.map(
+              (c: {
+                beneficiaryId: string;
+                level: string;
+                amount: { toString: () => string };
+              }) => ({
+                userId: c.beneficiaryId,
+                level: c.level,
+                amount: c.amount.toString(),
+              }),
+            ),
+          }
+        : undefined,
     };
   }
 }

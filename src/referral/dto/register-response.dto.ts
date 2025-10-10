@@ -1,6 +1,6 @@
 export class RegisterResponseDto {
   userId: string;
-  apiKey: string;
+  password: string;
   referrer: {
     id: string;
     email: string;

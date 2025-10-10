@@ -11,6 +11,7 @@ import { TradeModule } from './trade/trade.module';
 import { FeeBundlingModule } from './fee-bundling/fee-bundling.module';
 import { ClaimsModule } from './claims/claims.module';
 import { WebhookModule } from './webhook/webhook.module';
+import { PerformanceModule } from './performance/performance.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { WebhookModule } from './webhook/webhook.module';
     FeeBundlingModule,
     ClaimsModule,
     WebhookModule,
+    PerformanceModule, // Performance monitoring (disabled in production)
   ],
   controllers: [AppController],
   providers: [

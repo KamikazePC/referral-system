@@ -47,7 +47,7 @@ enum CommissionRuleType {
 model User {
   id              String   @id @default(cuid())
   email           String   @unique
-  apiKey          String   @unique @default(cuid())
+  password        String   @unique
   referralCode    String   @unique
   referrerId      String?
   referrer        User?    @relation("UserReferrer", fields: [referrerId], references: [id])

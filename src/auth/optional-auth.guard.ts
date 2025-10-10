@@ -20,11 +20,11 @@ export class OptionalAuthGuard implements CanActivate {
       return true;
     }
 
-    const apiKey = authHeader.substring(7);
+    const password = authHeader.substring(7);
 
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const user: { id: string } | null = await this.prisma.user.findUnique({
-      where: { apiKey },
+      where: { password },
       select: { id: true },
     });
 

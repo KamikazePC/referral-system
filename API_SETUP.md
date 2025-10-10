@@ -26,10 +26,10 @@ PORT=3000
 
 ### 3. Run Database Migration
 
-The schema now includes the `apiKey` field for authentication. Run the migration:
+The schema now includes the `password` field for authentication. Run the migration:
 
 ```bash
-npx prisma migrate dev --name add-api-key
+npx prisma migrate dev --name replace-apikey-with-password
 ```
 
 Or if you want to push directly without creating a migration:
@@ -66,10 +66,10 @@ npm run start:prod
 All endpoints (except `/api/referral/register` and `/api/webhook/trade`) require a Bearer token:
 
 ```
-Authorization: Bearer <your-api-key>
+Authorization: Bearer <password>
 ```
 
-The API key is automatically generated when a user registers and is returned in the registration response.
+The password is provided by the client during registration and is returned in the response.
 
 ### Referral Endpoints
 
@@ -77,7 +77,7 @@ The API key is automatically generated when a user registers and is returned in 
 
 ```
 POST /api/referral/generate
-Headers: Authorization: Bearer <api-key>
+Headers: Authorization: Bearer <password>
 Response: { "referralCode": "ABC12345", "url": "https://app.example.com/signup?ref=ABC12345" }
 ```
 
@@ -85,11 +85,11 @@ Response: { "referralCode": "ABC12345", "url": "https://app.example.com/signup?r
 
 ```
 POST /api/referral/register
-Headers: Authorization: Bearer <api-key> (optional)
-Body: { "email": "user@example.com", "referralCode": "ABC12345" }
+Headers: Authorization: Bearer <password> (optional)
+Body: { "email": "user@example.com", "password": "strong-password", "referralCode": "ABC12345" }
 Response: {
   "userId": "cuid...",
-  "apiKey": "cuid...",
+  "password": "strong-password",
   "referrer": { "id": "...", "email": "..." } | null
 }
 ```
@@ -98,7 +98,7 @@ Response: {
 
 ```
 GET /api/referral/network?depth=3&cursor=2025-01-01T00:00:00Z&limit=50
-Headers: Authorization: Bearer <api-key>
+Headers: Authorization: Bearer <password>
 Response: {
   "nodes": [{ "userId": "...", "level": 1, "email": "...", "joinedAt": "..." }],
   "page": { "cursor": "...", "next": true }
@@ -109,7 +109,7 @@ Response: {
 
 ```
 GET /api/referral/earnings?from=2025-01-01&to=2025-12-31&level=L1
-Headers: Authorization: Bearer <api-key>
+Headers: Authorization: Bearer <password>
 Response: {
   "summary": { "claimable": "12340000", "claimed": "5670000" },
   "byLevel": [{ "level": "L1", "count": 120, "amount": "..." }],
@@ -121,7 +121,7 @@ Response: {
 
 ```
 POST /api/referral/claim
-Headers: Authorization: Bearer <api-key>
+Headers: Authorization: Bearer <password>
 Body: { "amount": "1000000" }
 Response: { "ok": true, "newClaimable": "11340000", "claimId": "..." }
 ```
@@ -164,7 +164,7 @@ Response: { "processed": true, "bundleId": "..." }
 
 API key-based authentication:
 
-- Each user has a unique `apiKey` stored in the database
+- Each user has a unique `password` stored in the database
 - Guards validate the Bearer token against the database
 - `AuthGuard`: Requires valid authentication
 - `OptionalAuthGuard`: Allows requests without authentication (for registration)
@@ -188,9 +188,9 @@ curl -X POST http://localhost:3000/api/referral/register \
   -H "Content-Type: application/json" \
   -d '{"email":"user@example.com"}'
 
-# Use the returned apiKey for subsequent requests
+# Use the returned password for subsequent requests
 curl -X POST http://localhost:3000/api/referral/generate \
-  -H "Authorization: Bearer <api-key>"
+  -H "Authorization: Bearer <password>"
 ```
 
 ## Troubleshooting
@@ -199,11 +199,10 @@ curl -X POST http://localhost:3000/api/referral/generate \
 
 Run `npm install` to install all dependencies.
 
-### Error: "apiKey does not exist in type UserWhereUniqueInput"
+### Error: "password does not exist in type UserWhereUniqueInput"
 
 Run the database migration: `npx prisma migrate dev` or `npx prisma db push`
 
 ### Webhook authentication fails
 
 Ensure the `WEBHOOK_SHARED_SECRET` environment variable matches the `x-signature` header value.
-

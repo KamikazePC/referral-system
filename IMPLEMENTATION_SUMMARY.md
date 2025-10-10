@@ -4,9 +4,9 @@
 
 ### 1. Authentication System ✅
 
-- **API Key Authentication**: Simple lookup-based auth using Bearer tokens
+- **Password Authentication**: Simple lookup-based auth using Bearer tokens
 - **Auth Guards**:
-  - `AuthGuard`: Requires valid API key
+  - `AuthGuard`: Requires valid password
   - `OptionalAuthGuard`: Allows requests with or without auth
 - **CurrentUser Decorator**: Extracts userId from authenticated requests
 - **Implementation**: Type-safe request handling with proper error messages
@@ -68,16 +68,16 @@
 
 ### 7. Database Schema Updates ✅
 
-- Added `apiKey` field to User model (unique, auto-generated)
+- Replaced `apiKey` with unique `password` field on User model
 - Existing indexes support efficient queries:
   - `(beneficiaryId, createdAt)` for earnings queries
   - `(sourceUserId, createdAt)` for referee tracking
 
 ## Key Technical Decisions
 
-### 1. API Key vs JWT
+### 1. Password vs JWT
 
-**Choice**: API Key (simple database lookup)
+**Choice**: Password (simple database lookup)
 **Rationale**:
 
 - Simpler implementation
@@ -149,13 +149,13 @@
 
 ### Documentation
 
-- `API_SETUP.md` - Complete setup and usage guide
+- `API_SETUP.md` - Complete setup and usage guide (updated to password auth)
 - `IMPLEMENTATION_SUMMARY.md` - This file
 
 ## Files Modified
 
 - `package.json` - Added class-validator, class-transformer, @nestjs/throttler
-- `prisma/schema.prisma` - Added apiKey field to User model
+- `prisma/schema.prisma` - Use `password` field on User model
 - `src/app.module.ts` - Integrated all modules and throttler
 - `src/main.ts` - Added global validation pipe and CORS
 - `src/referral/referral.service.ts` - Enhanced with new methods
@@ -167,7 +167,7 @@
 ### Required Before Running:
 
 1. **Install dependencies**: `npm install`
-2. **Run migration**: `npx prisma migrate dev --name add-api-key`
+2. **Run migration**: `npx prisma migrate dev --name replace-apikey-with-password`
 3. **Generate Prisma client**: `npm run prisma:generate`
 4. **Set environment variables**: Create `.env` with DATABASE_URL and WEBHOOK_SHARED_SECRET
 5. **Start server**: `npm run start:dev`
@@ -175,7 +175,7 @@
 ### Testing Checklist:
 
 - [ ] Register a new user via `/api/referral/register`
-- [ ] Generate referral code with returned apiKey
+- [ ] Generate referral code with returned password
 - [ ] Register second user with first user's referral code
 - [ ] Check network via `/api/referral/network`
 - [ ] Simulate trade via webhook `/api/webhook/trade`
@@ -220,7 +220,7 @@
 ## Compliance with Specification
 
 ✅ **All endpoints implemented** as specified
-✅ **Authentication** via Bearer token (API key)
+✅ **Authentication** via Bearer token (password)
 ✅ **Validation** on all DTOs
 ✅ **Rate limiting** configured correctly
 ✅ **Idempotency** for webhook and referral generation
@@ -230,4 +230,3 @@
 ✅ **Earnings aggregation** with all required groupings
 ✅ **Transactional integrity** for claims
 ✅ **Fee distribution** handled by existing FeeBundlingService
-

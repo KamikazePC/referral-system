@@ -25,16 +25,16 @@ export class AuthGuard implements CanActivate {
       );
     }
 
-    const apiKey = authHeader.substring(7); // Remove 'Bearer ' prefix
+    const password = authHeader.substring(7); // Remove 'Bearer ' prefix
 
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const user = await this.prisma.user.findUnique({
-      where: { apiKey } as any, // Will be valid after migration
+      where: { password } as any, // Will be valid after migration
       select: { id: true },
     });
 
     if (!user) {
-      throw new UnauthorizedException('Invalid API key');
+      throw new UnauthorizedException('Invalid password');
     }
 
     // Attach userId to request for use in controllers

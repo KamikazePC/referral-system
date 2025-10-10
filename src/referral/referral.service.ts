@@ -44,11 +44,27 @@ export class ReferralService {
   }
 
   /**
+   * Login user by email and return password
+   */
+  async login(email: string): Promise<User> {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return user;
+  }
+
+  /**
    * Register a new user with optional referral code
-   * Returns user with referrer info and apiKey
+   * Returns user with referrer info and password
    */
   async register(
     email: string,
+    password: string,
     referralCode?: string,
   ): Promise<{ user: User; referrer: { id: string; email: string } | null }> {
     // Check if email already exists
@@ -104,6 +120,7 @@ export class ReferralService {
     const user = await this.prisma.user.create({
       data: {
         email,
+        password,
         referralCode: newReferralCode!,
         referrerId,
       },
@@ -273,14 +290,22 @@ export class ReferralService {
     const levelFilter = filters.level ? { level: filters.level } : {};
 
     // Get commissions grouped by level
+    // Note: We need to filter by Trade.occurredAt, not CommissionLedger.createdAt
+    // So we use raw SQL to join through FeeBundle to Trade
     const commissionsByLevel = await this.prisma.commissionLedger.groupBy({
       by: ['level'],
       where: {
         beneficiaryId: userId,
-        ...(Object.keys(dateFilters).length > 0
-          ? { createdAt: dateFilters }
-          : {}),
         ...levelFilter,
+        ...(Object.keys(dateFilters).length > 0
+          ? {
+              feeBundle: {
+                trade: {
+                  occurredAt: dateFilters,
+                },
+              },
+            }
+          : {}),
       },
       _count: true,
       _sum: {
@@ -293,7 +318,13 @@ export class ReferralService {
       where: {
         userId,
         ...(Object.keys(dateFilters).length > 0
-          ? { createdAt: dateFilters }
+          ? {
+              feeBundle: {
+                trade: {
+                  occurredAt: dateFilters,
+                },
+              },
+            }
           : {}),
       },
       _count: true,
@@ -344,8 +375,8 @@ export class ReferralService {
       JOIN "FeeBundle" fb ON fb.id = c."bundleId"
       JOIN "Trade" t ON t.id = fb."tradeId"
       WHERE c."beneficiaryId" = ${userId}
-        ${filters.from ? Prisma.sql`AND c."createdAt" >= ${new Date(filters.from)}::timestamp` : Prisma.empty}
-        ${filters.to ? Prisma.sql`AND c."createdAt" <= ${new Date(filters.to)}::timestamp` : Prisma.empty}
+        ${filters.from ? Prisma.sql`AND t."occurredAt" >= ${new Date(filters.from)}::timestamp` : Prisma.empty}
+        ${filters.to ? Prisma.sql`AND t."occurredAt" <= ${new Date(filters.to)}::timestamp` : Prisma.empty}
         ${filters.level ? Prisma.sql`AND c.level = ${filters.level}::"CommissionLevel"` : Prisma.empty}
       GROUP BY c."sourceUserId", u.email, c.level
       ORDER BY "totalAmount" DESC
