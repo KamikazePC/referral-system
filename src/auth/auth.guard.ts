@@ -29,7 +29,7 @@ export class AuthGuard implements CanActivate {
 
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const user = await this.prisma.user.findUnique({
-      where: { password } as any, // Will be valid after migration
+      where: { password: password },
       select: { id: true },
     });
 
