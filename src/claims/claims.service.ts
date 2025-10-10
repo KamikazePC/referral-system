@@ -44,12 +44,13 @@ export class ClaimsService {
           );
         }
 
-        // Create claim
+        // Create claim - MODIFIED to be SETTLED immediately
         const claim = await tx.claim.create({
           data: {
             userId,
             amount,
-            status: 'PENDING',
+            status: 'SETTLED', // Changed from 'PENDING'
+            settledAt: new Date(), // Add settlement timestamp
           },
         });
 
